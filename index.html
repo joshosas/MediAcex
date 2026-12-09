@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title>Branch — Clickthrough Prototype</title>
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta
+			name="claude:search"
+			content="Interactive clickthrough prototype for a dental/clinic booking platform. Shows a phone-frame patient app (pick a branch location, see today's slots, book, call branch, leave visit feedback for points) alongside a clinic front-desk dashboard (check patients in, set tomorrow's schedule, tick procedures) and an admin activity log. Click through screens and popups to see the flow; resembles a product demo or Figma prototype walkthrough." />
+		<style>
+			:root {
+				--ink: #16221f;
+				--paper: #f6f3ee;
+				--panel: #ffffff;
+				--line: #d8d2c6;
+				--teal: #0f6659;
+				--teal-dim: #e3efec;
+				--amber: #c97a2b;
+				--amber-dim: #f6e9d8;
+				--muted: #6b6459;
+				--danger: #b3432f;
+				color-scheme: light;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				height: 100%;
+			}
+			body {
+				margin: 0;
+				background: var(--paper);
+				color: var(--ink);
+				font-family:
+					"Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+				padding-top: env(safe-area-inset-top, 0px);
+				padding-bottom: env(safe-area-inset-bottom, 0px);
+			}
+			h1,
+			h2,
+			h3 {
+				font-family: Georgia, "Iowan Old Style", serif;
+				font-weight: 600;
+				margin: 0;
+			}
+			.wrap {
+				max-width: 1180px;
+				margin: 0 auto;
+				padding: 28px 20px 60px;
+			}
+			.top {
+				display: flex;
+				justify-content: space-between;
+				align-items: flex-end;
+				gap: 16px;
+				flex-wrap: wrap;
+				border-bottom: 1px solid var(--line);
+				padding-bottom: 18px;
+				margin-bottom: 26px;
+			}
+			.top h1 {
+				font-size: 1.5rem;
+			}
+			.top p {
+				margin: 0.3rem 0 0;
+				color: var(--muted);
+				font-size: 0.92rem;
+				max-width: 46ch;
+			}
+			.tabs {
+				display: flex;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+			.tab {
+				border: 1px solid var(--line);
+				background: var(--panel);
+				padding: 8px 14px;
+				border-radius: 999px;
+				font-size: 0.85rem;
+				cursor: pointer;
+				color: var(--ink);
+			}
+			.tab.active {
+				background: var(--teal);
+				border-color: var(--teal);
+				color: #fff;
+			}
+			.stage {
+				display: grid;
+				grid-template-columns: 340px 1fr;
+				gap: 28px;
+				align-items: start;
+			}
+			@media (max-width: 860px) {
+				.stage {
+					grid-template-columns: 1fr;
+				}
+			}
+			.note {
+				background: var(--panel);
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				padding: 18px 20px;
+				font-size: 0.88rem;
+				line-height: 1.55;
+				color: #40463f;
+			}
+			.note h3 {
+				font-size: 0.95rem;
+				margin-bottom: 8px;
+			}
+			.note ul {
+				margin: 0.4rem 0 0;
+				padding-left: 1.1rem;
+			}
+			.note li {
+				margin-bottom: 4px;
+			}
+			.phone {
+				width: 340px;
+				max-width: 100%;
+				margin: 0 auto;
+				background: #0d0f0d;
+				border-radius: 34px;
+				padding: 12px;
+				box-shadow: 0 18px 40px rgba(20, 25, 22, 0.25);
+			}
+			.screen {
+				background: var(--panel);
+				border-radius: 24px;
+				overflow: hidden;
+				min-height: 620px;
+				display: flex;
+				flex-direction: column;
+				position: relative;
+			}
+			.statusbar {
+				height: 26px;
+				background: var(--panel);
+			}
+			.appbar {
+				padding: 16px 18px 10px;
+				border-bottom: 1px solid var(--line);
+			}
+			.appbar .brand {
+				font-family: Georgia, serif;
+				font-size: 1.05rem;
+				color: var(--teal);
+			}
+			.appbar .sub {
+				font-size: 0.78rem;
+				color: var(--muted);
+				margin-top: 2px;
+			}
+			.body {
+				flex: 1;
+				padding: 16px 18px 20px;
+				overflow-y: auto;
+			}
+			.screen-view {
+				display: none;
+			}
+			.screen-view.show {
+				display: block;
+				animation: rise 0.25s ease;
+			}
+			@keyframes rise {
+				from {
+					opacity: 0;
+					transform: translateY(6px);
+				}
+				to {
+					opacity: 1;
+					transform: translateY(0);
+				}
+			}
+			.field-label {
+				font-size: 0.72rem;
+				letter-spacing: 0.02em;
+				color: var(--muted);
+				margin-bottom: 6px;
+			}
+			select.loc {
+				width: 100%;
+				padding: 12px 14px;
+				border-radius: 10px;
+				border: 1px solid var(--line);
+				font-size: 0.95rem;
+				background: #fff;
+			}
+			.btn {
+				display: inline-block;
+				width: 100%;
+				text-align: center;
+				padding: 12px 14px;
+				border-radius: 10px;
+				border: none;
+				background: var(--teal);
+				color: #fff;
+				font-size: 0.92rem;
+				cursor: pointer;
+				margin-top: 10px;
+			}
+			.btn.secondary {
+				background: var(--teal-dim);
+				color: var(--teal);
+			}
+			.btn.ghost {
+				background: transparent;
+				border: 1px solid var(--line);
+				color: var(--ink);
+			}
+			.btn.amber {
+				background: var(--amber);
+			}
+			.btn.block-small {
+				width: auto;
+				padding: 9px 14px;
+				font-size: 0.82rem;
+				margin: 0;
+			}
+			.branchcard {
+				border: 1px solid var(--line);
+				border-radius: 14px;
+				padding: 14px;
+				margin-top: 14px;
+			}
+			.branchcard .addr {
+				font-size: 0.82rem;
+				color: var(--muted);
+				margin-top: 4px;
+			}
+			.branchcard .tag {
+				display: inline-block;
+				font-size: 0.7rem;
+				background: var(--teal-dim);
+				color: var(--teal);
+				padding: 3px 9px;
+				border-radius: 999px;
+				margin-top: 8px;
+			}
+			.slotgrid {
+				display: grid;
+				grid-template-columns: 1fr 1fr 1fr;
+				gap: 8px;
+				margin-top: 12px;
+			}
+			.slot {
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				padding: 8px 4px;
+				text-align: center;
+				font-size: 0.8rem;
+				cursor: pointer;
+				background: #fff;
+			}
+			.slot.taken {
+				color: var(--muted);
+				text-decoration: line-through;
+				background: #f1efe9;
+				cursor: not-allowed;
+			}
+			.slot.picked {
+				background: var(--teal);
+				color: #fff;
+				border-color: var(--teal);
+			}
+			.rowline {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 10px 0;
+				border-bottom: 1px solid var(--line);
+				font-size: 0.85rem;
+			}
+			.rowline:last-child {
+				border-bottom: none;
+			}
+			.chip {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				border: 1px solid var(--line);
+				border-radius: 999px;
+				padding: 7px 12px;
+				font-size: 0.8rem;
+				margin: 4px 6px 0 0;
+				cursor: pointer;
+				background: #fff;
+			}
+			.chip input {
+				accent-color: var(--teal);
+			}
+			.chip.checked {
+				background: var(--teal-dim);
+				border-color: var(--teal);
+				color: var(--teal);
+			}
+			.points {
+				background: var(--amber-dim);
+				border: 1px solid #e5c895;
+				border-radius: 10px;
+				padding: 10px 12px;
+				font-size: 0.8rem;
+				color: #6b4a18;
+				margin-top: 10px;
+			}
+			.backrow {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				margin-bottom: 10px;
+				font-size: 0.78rem;
+				color: var(--teal);
+				cursor: pointer;
+			}
+			.overlay {
+				position: absolute;
+				inset: 0;
+				background: rgba(13, 15, 13, 0.45);
+				display: none;
+				align-items: flex-end;
+				z-index: 5;
+			}
+			.overlay.show {
+				display: flex;
+			}
+			.sheet {
+				background: #fff;
+				width: 100%;
+				border-radius: 18px 18px 0 0;
+				padding: 20px 18px 26px;
+				animation: sheetup 0.22s ease;
+			}
+			@keyframes sheetup {
+				from {
+					transform: translateY(16px);
+					opacity: 0;
+				}
+				to {
+					transform: translateY(0);
+					opacity: 1;
+				}
+			}
+			.sheet h3 {
+				font-size: 1rem;
+				margin-bottom: 6px;
+			}
+			.sheet p {
+				font-size: 0.84rem;
+				color: var(--muted);
+				margin: 0 0 12px;
+				line-height: 1.5;
+			}
+			.sheet .closebtn {
+				float: right;
+				color: var(--muted);
+				cursor: pointer;
+				font-size: 0.9rem;
+			}
+			.toast {
+				position: absolute;
+				left: 18px;
+				right: 18px;
+				bottom: 18px;
+				background: var(--ink);
+				color: #fff;
+				padding: 11px 14px;
+				border-radius: 10px;
+				font-size: 0.82rem;
+				display: none;
+				z-index: 6;
+			}
+			.toast.show {
+				display: block;
+				animation: rise 0.2s ease;
+			}
+			.badge-dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: var(--danger);
+				display: inline-block;
+			}
+			.logitem {
+				display: flex;
+				gap: 10px;
+				padding: 10px 0;
+				border-bottom: 1px solid var(--line);
+				font-size: 0.82rem;
+			}
+			.logitem time {
+				color: var(--muted);
+				min-width: 68px;
+				font-size: 0.74rem;
+			}
+			.callbar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				background: var(--teal);
+				color: #fff;
+				padding: 12px 14px;
+				border-radius: 12px;
+				margin-top: 12px;
+				font-size: 0.85rem;
+			}
+			.callbar .num {
+				opacity: 0.75;
+				font-size: 0.72rem;
+			}
+			.flowdots {
+				display: flex;
+				gap: 6px;
+				margin-bottom: 12px;
+			}
+			.flowdots span {
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: var(--line);
+			}
+			.flowdots span.on {
+				background: var(--teal);
+			}
+			.legendnote {
+				font-size: 0.72rem;
+				color: var(--muted);
+				margin-top: 16px;
+				border-top: 1px dashed var(--line);
+				padding-top: 12px;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<div class="top">
+				<div>
+					<h1>Branch — Clickthrough Prototype</h1>
+					<p>
+						A simulated walkthrough of the patient app, the clinic front-desk
+						dashboard, and the admin view. Nothing here is live — it's wired
+						just enough to show the flow and the decisions behind it.
+					</p>
+				</div>
+				<div class="tabs">
+					<button class="tab active" data-persona="patient">Patient app</button>
+					<button class="tab" data-persona="clinic">Clinic dashboard</button>
+					<button class="tab" data-persona="admin">Admin view</button>
+				</div>
+			</div>
+
+			<div class="stage">
+				<!-- PATIENT PERSONA -->
+				<div class="persona" data-persona="patient">
+					<div class="phone">
+						<div class="statusbar"></div>
+						<div class="screen">
+							<div class="appbar">
+								<div class="brand">Branch</div>
+								<div class="sub">Dental care, close to you</div>
+							</div>
+							<div class="body">
+								<div class="screen-view show" id="p-locate">
+									<div class="field-label">CHOOSE A LOCATION</div>
+									<select class="loc" id="locSelect">
+										<option value="">Select an area…</option>
+										<option>Gwarinpa</option>
+										<option>Wuye</option>
+										<option>Kubwa</option>
+										<option>Garki</option>
+										<option>Apo</option>
+									</select>
+									<div id="branchResult"></div>
+								</div>
+
+								<div class="screen-view" id="p-schedule">
+									<div class="backrow" onclick="go('p-locate')">
+										&larr; change location
+									</div>
+									<div class="flowdots">
+										<span class="on"></span><span class="on"></span><span></span
+										><span></span>
+									</div>
+									<h3 style="font-size: 0.95rem">Gwarinpa branch</h3>
+									<div class="branchcard" style="margin-top: 8px">
+										<div class="addr">12 Ibrahim Taiwo Crescent, Gwarinpa</div>
+										<span class="tag">Open today · closes 7:00pm</span>
+									</div>
+									<div class="field-label" style="margin-top: 16px">
+										TOMORROW'S SLOTS
+									</div>
+									<div class="slotgrid">
+										<div class="slot" onclick="pickSlot(this)">9:00am</div>
+										<div class="slot taken">10:00am</div>
+										<div class="slot" onclick="pickSlot(this)">11:30am</div>
+										<div class="slot" onclick="pickSlot(this)">1:00pm</div>
+										<div class="slot taken">2:30pm</div>
+										<div class="slot" onclick="pickSlot(this)">4:00pm</div>
+									</div>
+									<button class="btn" onclick="openSheet('sheet-booked')">
+										Book this slot
+									</button>
+									<div class="callbar">
+										<span>Call branch</span>
+										<span
+											class="num"
+											onclick="openSheet('sheet-call')"
+											style="cursor: pointer; text-decoration: underline"
+											>connects through us ⓘ</span
+										>
+									</div>
+								</div>
+
+								<div class="screen-view" id="p-visit">
+									<div class="flowdots">
+										<span class="on"></span><span class="on"></span
+										><span class="on"></span><span></span>
+									</div>
+									<h3 style="font-size: 0.95rem">Your visit today</h3>
+									<div class="rowline">
+										<span>Gwarinpa branch</span
+										><span style="color: var(--teal)">Checked in</span>
+									</div>
+									<div class="rowline">
+										<span>Appointment</span><span>11:30am</span>
+									</div>
+									<button
+										class="btn secondary"
+										style="margin-top: 16px"
+										onclick="go('p-feedback')">
+										Visit finished — leave feedback
+									</button>
+								</div>
+
+								<div class="screen-view" id="p-feedback">
+									<div class="backrow" onclick="go('p-visit')">&larr; back</div>
+									<h3 style="font-size: 0.95rem">How was your visit?</h3>
+									<div class="field-label" style="margin-top: 12px">
+										WHAT WAS IDENTIFIED
+									</div>
+									<div id="identChips"></div>
+									<div class="field-label" style="margin-top: 14px">
+										WHAT WAS DONE TODAY
+									</div>
+									<div id="doneChips"></div>
+									<button
+										class="btn"
+										style="margin-top: 16px"
+										onclick="openSheet('sheet-points')">
+										Submit feedback
+									</button>
+									<button
+										class="btn ghost"
+										onclick="
+											window.open(
+												'https://www.google.com/search?q=leave+a+review',
+												'_blank',
+											)
+										">
+										Leave a Google review
+									</button>
+								</div>
+							</div>
+
+							<div class="overlay" id="sheet-call">
+								<div class="sheet">
+									<span class="closebtn" onclick="closeSheet('sheet-call')"
+										>✕</span
+									>
+									<h3>Calling Gwarinpa branch…</h3>
+									<p>
+										This call goes through Branch first. The clinic's direct
+										line is never shown to you — if no one answers, your number
+										may be shared with the branch in case it's urgent.
+									</p>
+									<button class="btn" onclick="closeSheet('sheet-call')">
+										Got it
+									</button>
+								</div>
+							</div>
+							<div class="overlay" id="sheet-booked">
+								<div class="sheet">
+									<span class="closebtn" onclick="closeSheet('sheet-booked')"
+										>✕</span
+									>
+									<h3>Appointment booked</h3>
+									<p>
+										You'll get an email if the branch needs to reschedule.
+										Arrive a few minutes early — tap "I've arrived" when you're
+										there.
+									</p>
+									<button
+										class="btn"
+										onclick="
+											closeSheet('sheet-booked');
+											go('p-visit');
+										">
+										Continue
+									</button>
+								</div>
+							</div>
+							<div class="overlay" id="sheet-points">
+								<div class="sheet">
+									<span class="closebtn" onclick="closeSheet('sheet-points')"
+										>✕</span
+									>
+									<h3>Thanks for the feedback</h3>
+									<div class="points">
+										+25 points earned — worth 2.5% off your next visit.
+									</div>
+									<button
+										class="btn"
+										style="margin-top: 14px"
+										onclick="
+											closeSheet('sheet-points');
+											go('p-locate');
+										">
+										Done
+									</button>
+								</div>
+							</div>
+							<div class="toast" id="toast-patient"></div>
+						</div>
+					</div>
+				</div>
+
+				<!-- CLINIC PERSONA -->
+				<div class="persona" data-persona="clinic" style="display: none">
+					<div class="phone">
+						<div class="statusbar"></div>
+						<div class="screen">
+							<div class="appbar">
+								<div class="brand">Branch · Front desk</div>
+								<div class="sub">Gwarinpa branch</div>
+							</div>
+							<div class="body">
+								<div class="screen-view show" id="c-today">
+									<div class="field-label">TODAY</div>
+									<div class="rowline">
+										<span>Chidinma A. · 11:30am</span
+										><button class="btn block-small" onclick="checkIn()">
+											Check in
+										</button>
+									</div>
+									<div class="rowline">
+										<span>Tobi O. · 1:00pm</span
+										><span style="color: var(--muted)">Not arrived</span>
+									</div>
+									<button
+										class="btn ghost"
+										style="margin-top: 16px"
+										onclick="go('c-schedule')">
+										Set tomorrow's schedule
+									</button>
+									<button class="btn ghost" onclick="go('c-procedures')">
+										Log today's procedures
+									</button>
+								</div>
+
+								<div class="screen-view" id="c-schedule">
+									<div class="backrow" onclick="go('c-today')">&larr; back</div>
+									<h3 style="font-size: 0.95rem">Tomorrow's availability</h3>
+									<p style="font-size: 0.78rem; color: var(--muted)">
+										If you skip this, patients will see today's slots carried
+										over. No update ever = shown as Available by default.
+									</p>
+									<div class="slotgrid">
+										<div class="slot picked" onclick="pickSlot(this)">
+											9:00am
+										</div>
+										<div class="slot picked" onclick="pickSlot(this)">
+											11:30am
+										</div>
+										<div class="slot" onclick="pickSlot(this)">1:00pm</div>
+										<div class="slot" onclick="pickSlot(this)">2:30pm</div>
+										<div class="slot picked" onclick="pickSlot(this)">
+											4:00pm
+										</div>
+										<div class="slot" onclick="pickSlot(this)">5:30pm</div>
+									</div>
+									<button
+										class="btn"
+										onclick="toastClinic('Schedule saved for tomorrow')">
+										Save schedule
+									</button>
+									<button
+										class="btn amber"
+										onclick="
+											toastClinic('Marked Unavailable — fully booked today')
+										">
+										Mark fully booked (Unavailable)
+									</button>
+								</div>
+
+								<div class="screen-view" id="c-procedures">
+									<div class="backrow" onclick="go('c-today')">&larr; back</div>
+									<h3 style="font-size: 0.95rem">Chidinma A. — procedures</h3>
+									<div class="field-label" style="margin-top: 10px">
+										RECOMMENDED (full list)
+									</div>
+									<div id="recChips"></div>
+									<div class="field-label" style="margin-top: 14px">
+										DONE TODAY (from recommended)
+									</div>
+									<div id="doneClinicChips"></div>
+									<div class="field-label" style="margin-top: 14px">
+										AMOUNT CHARGED
+									</div>
+									<div
+										style="
+											display: flex;
+											gap: 8px;
+											flex-wrap: wrap;
+											margin-top: 6px;
+										">
+										<span class="chip" onclick="rangePick(this)">₦5k–10k</span>
+										<span class="chip" onclick="rangePick(this)">₦10k–25k</span>
+										<span class="chip" onclick="rangePick(this)">₦25k–50k</span>
+										<span class="chip" onclick="rangePick(this)">₦50k+</span>
+									</div>
+									<button
+										class="btn"
+										style="margin-top: 16px"
+										onclick="toastClinic('Visit logged — no diagnosis stored')">
+										Save visit record
+									</button>
+								</div>
+							</div>
+							<div class="toast" id="toast-clinic"></div>
+						</div>
+					</div>
+				</div>
+
+				<!-- ADMIN PERSONA -->
+				<div class="persona" data-persona="admin" style="display: none">
+					<div class="phone">
+						<div class="statusbar"></div>
+						<div class="screen">
+							<div class="appbar">
+								<div class="brand">Branch · Admin</div>
+								<div class="sub">Live activity log</div>
+							</div>
+							<div class="body">
+								<div class="field-label">TODAY · GWARINPA</div>
+								<div class="logitem">
+									<time>09:04</time
+									><span
+										>Patient Chidinma A. checked in at Gwarinpa branch</span
+									>
+								</div>
+								<div class="logitem">
+									<time>09:12</time><time></time
+									><span
+										>Gwarinpa branch updated tomorrow's schedule — 3 slots
+										open</span
+									>
+								</div>
+								<div class="logitem">
+									<time>10:30</time
+									><span
+										>Patient Tobi O. called branch — relayed, no answer after
+										20s</span
+									>
+								</div>
+								<div class="logitem">
+									<time>10:31</time
+									><span
+										><span class="badge-dot"></span> Flagged: call unanswered,
+										patient number shared as fallback</span
+									>
+								</div>
+								<div class="logitem">
+									<time>12:48</time
+									><span
+										>Chidinma A. submitted visit feedback — 25 points
+										awarded</span
+									>
+								</div>
+								<div class="logitem">
+									<time>13:15</time
+									><span
+										>Wuye branch marked itself Unavailable — fully booked</span
+									>
+								</div>
+								<div class="logitem">
+									<time>16:02</time
+									><span
+										>Kubwa branch requested to leave platform — retention flow
+										shown</span
+									>
+								</div>
+								<button
+									class="btn ghost"
+									style="margin-top: 14px"
+									onclick="toastAdmin('Filtered to Gwarinpa, last 24 hours')">
+									Filter by branch &amp; date
+								</button>
+							</div>
+							<div class="toast" id="toast-admin"></div>
+						</div>
+					</div>
+				</div>
+
+				<div class="note">
+					<h3 id="note-title">Why it works this way</h3>
+					<div id="note-body">
+						<ul>
+							<li>
+								Patients pick an <strong>area</strong>, never a clinic name —
+								the address shown is framed as "our branch."
+							</li>
+							<li>
+								"Call branch" always routes through the platform's own line
+								first.
+							</li>
+							<li>
+								Skipping tomorrow's schedule just carries today's forward —
+								clinics are never forced to log in daily.
+							</li>
+							<li>
+								Feedback captures what was identified and done, never a
+								diagnosis.
+							</li>
+						</ul>
+					</div>
+					<div class="legendnote">
+						Tap through the phone on the left. Switch tabs above to see the
+						clinic and admin sides of the same event.
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<script>
+			const chipData = {
+				identChips: [
+					"Cleaning",
+					"Cavity found",
+					"Whitening",
+					"Gum check",
+					"Extraction needed",
+				],
+				doneChips: ["Cleaning", "Whitening", "Filling", "X-ray"],
+				recChips: [
+					"Cleaning",
+					"Filling",
+					"Extraction",
+					"Root canal",
+					"Whitening",
+					"Crown fitting",
+				],
+			};
+			function renderChips(id, names, group) {
+				const el = document.getElementById(id);
+				if (!el) return;
+				el.innerHTML = names
+					.map(
+						(n) => `<span class="chip" onclick="toggleChip(this)">${n}</span>`,
+					)
+					.join("");
+			}
+			renderChips("identChips", chipData.identChips);
+			renderChips("doneChips", chipData.doneChips);
+			renderChips("recChips", chipData.recChips);
+			function syncDoneClinic() {
+				const picked = [
+					...document
+						.getElementById("recChips")
+						.querySelectorAll(".chip.checked"),
+				].map((c) => c.textContent);
+				const el = document.getElementById("doneClinicChips");
+				el.innerHTML = (
+					picked.length ? picked : ["Pick recommended items first"])
+					.map(
+						(n) => `<span class="chip" onclick="toggleChip(this)">${n}</span>`,
+					)
+					.join("");
+			}
+			syncDoneClinic();
+			document
+				.getElementById("recChips")
+				.addEventListener("click", syncDoneClinic);
+
+			function toggleChip(el) {
+				el.classList.toggle("checked");
+			}
+			function rangePick(el) {
+				el.parentElement
+					.querySelectorAll(".chip")
+					.forEach((c) => c.classList.remove("checked"));
+				el.classList.add("checked");
+			}
+			function pickSlot(el) {
+				if (el.classList.contains("taken")) return;
+				el.classList.toggle("picked");
+			}
+			function go(id) {
+				document
+					.querySelectorAll(".screen-view")
+					.forEach((s) => s.classList.remove("show"));
+				const t = document.getElementById(id);
+				if (t) t.classList.add("show");
+			}
+			function openSheet(id) {
+				document.getElementById(id).classList.add("show");
+			}
+			function closeSheet(id) {
+				document.getElementById(id).classList.remove("show");
+			}
+			function toastPatient(msg) {
+				const t = document.getElementById("toast-patient");
+				t.textContent = msg;
+				t.classList.add("show");
+				setTimeout(() => t.classList.remove("show"), 2200);
+			}
+			function toastClinic(msg) {
+				const t = document.getElementById("toast-clinic");
+				t.textContent = msg;
+				t.classList.add("show");
+				setTimeout(() => t.classList.remove("show"), 2200);
+			}
+			function toastAdmin(msg) {
+				const t = document.getElementById("toast-admin");
+				t.textContent = msg;
+				t.classList.add("show");
+				setTimeout(() => t.classList.remove("show"), 2200);
+			}
+			function checkIn() {
+				toastClinic("Check-in sent — admin notified");
+			}
+
+			document.getElementById("locSelect").addEventListener("change", (e) => {
+				const v = e.target.value;
+				const res = document.getElementById("branchResult");
+				if (!v) {
+					res.innerHTML = "";
+					return;
+				}
+				res.innerHTML = `<div class="branchcard"><strong>${v} branch</strong><div class="addr">Address shown once you continue — presented as our branch, not a clinic name.</div><span class="tag">Open now</span></div>`;
+				setTimeout(() => go("p-schedule"), 350);
+			});
+
+			document.querySelectorAll(".tab").forEach((tab) => {
+				tab.addEventListener("click", () => {
+					document
+						.querySelectorAll(".tab")
+						.forEach((t) => t.classList.remove("active"));
+					tab.classList.add("active");
+					const persona = tab.dataset.persona;
+					document
+						.querySelectorAll(".persona")
+						.forEach(
+							(p) =>
+								(p.style.display =
+									p.dataset.persona === persona ? "block" : "none"),
+						);
+					const notes = {
+						patient: [
+							"Why it works this way",
+							`<ul>
+        <li>Patients pick an <strong>area</strong>, never a clinic name — the address shown is framed as "our branch."</li>
+        <li>"Call branch" always routes through the platform's own line first.</li>
+        <li>Feedback captures what was identified and done, never a diagnosis.</li>
+        <li>Points (25 = 2.5% off) are awarded right after feedback is submitted.</li>
+      </ul>`,
+						],
+						clinic: [
+							"Why the clinic side looks like this",
+							`<ul>
+        <li>Updating tomorrow's schedule is optional — skipping it just carries today's slots forward.</li>
+        <li>"Mark fully booked" is a one-tap override for unplanned closures.</li>
+        <li>The procedures list narrows from a full checklist to only what was actually done — no free text, no diagnosis.</li>
+        <li>Charges are logged as a range, never an exact figure.</li>
+      </ul>`,
+						],
+						admin: [
+							"Why admin sees it this way",
+							`<ul>
+        <li>Every check-in, call, schedule change and cancellation lands here, dated and sorted.</li>
+        <li>Unanswered calls are flagged — this is how the team catches a branch going quiet.</li>
+        <li>A branch asking to leave triggers a visible retention flag before any exit is final.</li>
+      </ul>`,
+						],
+					};
+					document.getElementById("note-title").textContent = notes[persona][0];
+					document.getElementById("note-body").innerHTML = notes[persona][1];
+				});
+			});
+		</script>
+	</body>
+</html>
